@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instagram Viewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --bg2: #111111;
+      --bg3: #1a1a1a;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.14);
+      --text: #f0f0f0;
+      --muted: #888;
+      --accent: #e1306c;
+      --accent2: #f77737;
+      --purple: #833ab4;
+      --success: #2ecc71;
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ─── Header ─── */
+    header {
+      width: 100%;
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+    }
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--purple), var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+    header span { font-size: 13px; color: var(--muted); margin-right: auto; }
+
+    /* ─── Main ─── */
+    main {
+      width: 100%;
+      max-width: 720px;
+      padding: 2.5rem 1.5rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* ─── Input card ─── */
+    .input-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+    .input-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+    .input-row input {
+      flex: 1;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Cairo', sans-serif;
+      font-size: 14px;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color .2s;
+      direction: ltr;
+    }
+    .input-row input:focus {
+      border-color: var(--accent);
+    }
+    .btn-fetch {
+      background: linear-gradient(135deg, var(--purple), var(--accent));
+      border: none;
+      border-radius: var(--radius-sm);
+      color: #fff;
+      cursor: pointer;
+      font-family: 'Cairo', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 12px 22px;
+      white-space: nowrap;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn-fetch:hover { opacity: .85; }
+    .btn-fetch:active { transform: scale(.97); }
+    .btn-fetch:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ─── Error ─── */
+    .error-box {
+      background: rgba(225, 48, 108, 0.1);
+      border: 1px solid rgba(225, 48, 108, 0.3);
+      border-radius: var(--radius-sm);
+      color: #f48fb1;
+      font-size: 13px;
+      padding: 12px 14px;
+      display: none;
+    }
+    .error-box.show { display: block; }
+
+    /* ─── Loading ─── */
+    .loading-box {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: 14px;
+      display: none;
+    }
+    .loading-box.show { display: block; }
+    .spinner {
+      width: 28px; height: 28px;
+      border: 3px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Result card ─── */
+    .result-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: none;
+    }
+    .result-card.show { display: block; }
+
+    /* Profile row */
+    .profile-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .avatar {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--purple), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .profile-info { flex: 1; }
+    .profile-name { font-size: 15px; font-weight: 600; }
+    .profile-fullname { font-size: 12px; color: var(--muted); }
+    .post-date { font-size: 12px; color: var(--muted); }
+
+    /* Stats */
+    .stats-row {
+      display: flex;
+      gap: 1px;
+      background: var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .stat {
+      flex: 1;
+      background: var(--bg2);
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-num { font-size: 16px; font-weight: 700; }
+    .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Caption */
+    .caption-box {
+      padding: 1rem 1.5rem;
+      font-size: 13px;
+      color: #ccc;
+      line-height: 1.7;
+      border-bottom: 1px solid var(--border);
+      direction: auto;
+      display: none;
+    }
+    .caption-box.show { display: block; }
+
+    /* Media grid */
+    .media-grid {
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .media-grid-title {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .media-items {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .media-item {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      position: relative;
+    }
+    .media-thumb {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      display: block;
+      background: var(--bg3);
+    }
+    .media-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0,0,0,.7);
+      color: #fff;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .media-item-actions {
+      padding: 10px;
+      display: flex;
+      gap: 6px;
+    }
+    .btn-dl {
+      flex: 1;
+      background: var(--accent);
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+      font-family: 'Cairo', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px;
+      text-align: center;
+      transition: opacity .2s;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .btn-dl:hover { opacity: .8; }
+    .btn-dl.secondary {
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      color: var(--text);
+    }
+
+    /* Fallback embed */
+    .embed-section {
+      padding: 1.25rem 1.5rem;
+      display: none;
+    }
+    .embed-section.show { display: block; }
+    .embed-section iframe {
+      width: 100%;
+      border: none;
+      border-radius: var(--radius-sm);
+    }
+    .embed-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    /* Bottom actions */
+    .card-footer {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+    .btn-outline {
+      flex: 1;
+      background: transparent;
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      cursor: pointer;
+      font-family: 'Cairo', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px;
+      text-align: center;
+      transition: background .15s;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-outline:hover { background: var(--bg3); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #222;
+      border: 1px solid var(--border2);
+      color: var(--text);
+      font-family: 'Cairo', sans-serif;
+      font-size: 13px;
+      padding: 10px 20px;
+      border-radius: 99px;
+      opacity: 0;
+      transition: opacity .25s, transform .25s;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 9999;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Fallback mode notice */
+    .fallback-notice {
+      background: rgba(247, 119, 55, 0.1);
+      border: 1px solid rgba(247, 119, 55, 0.25);
+      border-radius: var(--radius-sm);
+      color: #ffb74d;
+      font-size: 12px;
+      padding: 8px 12px;
+      margin: 0 1.5rem 1rem;
+      display: none;
+    }
+    .fallback-notice.show { display: block; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">📷</div>
+  <h1>Instagram Viewer</h1>
+  <span>حمّل الصور والفيديوهات</span>
+</header>
+
+<main>
+  <div class="input-card">
+    <p class="input-label">الصق رابط أي Post أو Reel أو صورة عامة 👇</p>
+    <div class="input-row">
+      <input
+        type="text"
+        id="urlInput"
+        placeholder="https://www.instagram.com/p/..."
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button class="btn-fetch" id="fetchBtn" onclick="doFetch()">
+        ⬇ جلب
+      </button>
+    </div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+  <div class="loading-box" id="loadingBox">
+    <div class="spinner"></div>
+    جاري جلب المحتوى...
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <!-- Profile -->
+    <div class="profile-row">
+      <div class="avatar" id="avatarEl">?</div>
+      <div class="profile-info">
+        <div class="profile-name" id="usernameEl">—</div>
+        <div class="profile-fullname" id="fullnameEl"></div>
+      </div>
+      <div class="post-date" id="dateEl"></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-num" id="likesEl">—</div>
+        <div class="stat-label">❤ لايك</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="commentsEl">—</div>
+        <div class="stat-label">💬 تعليق</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="typeEl">—</div>
+        <div class="stat-label">نوع المحتوى</div>
+      </div>
+    </div>
+
+    <!-- Caption -->
+    <div class="caption-box" id="captionBox"></div>
+
+    <!-- Fallback notice -->
+    <div class="fallback-notice" id="fallbackNotice">
+      ⚠️ جُلبت البيانات بوضع محدود — يمكن تحميل الـ thumbnail فقط.
+    </div>
+
+    <!-- Media items -->
+    <div class="media-grid" id="mediaGrid">
+      <div class="media-grid-title">الملفات المتاحة للتحميل</div>
+      <div class="media-items" id="mediaItems"></div>
+    </div>
+
+    <!-- Embed fallback -->
+    <div class="embed-section" id="embedSection">
+      <p class="embed-note">عرض مدمج من Instagram:</p>
+      <div id="embedContent"></div>
+    </div>
+
+    <!-- Footer -->
+    <div class="card-footer">
+      <a class="btn-outline" id="openIgBtn" href="#" target="_blank" rel="noopener">
+        🔗 فتح في Instagram
+      </a>
+      <button class="btn-outline" onclick="copyUrl()">
+        📋 نسخ الرابط
+      </button>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let currentPostUrl = '';
+
+  // ── Fetch ─────────────────────────────────────────────────────────────────
+  async function doFetch() {
+    const url = document.getElementById('urlInput').value.trim();
+    if (!url) return showError('من فضلك الصق رابط Instagram');
+
+    if (!url.includes('instagram.com')) {
+      return showError('الرابط لازم يكون من instagram.com');
+    }
+
+    hideAll();
+    setLoading(true);
+
+    try {
+      const res = await fetch(`/api/fetch?url=${encodeURIComponent(url)}`);
+      const json = await res.json();
+
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || 'حدث خطأ غير متوقع');
+      }
+
+      renderResult(json.data, json.fallback);
+    } catch (err) {
+      showError(err.message || 'تعذّر الاتصال بالسيرفر');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  function renderResult(data, isFallback) {
+    currentPostUrl = data.postUrl;
+
+    // Avatar
+    const initial = (data.username || '?')[0].toUpperCase();
+    document.getElementById('avatarEl').textContent = initial;
+
+    // Profile
+    document.getElementById('usernameEl').textContent = '@' + (data.username || '');
+    document.getElementById('fullnameEl').textContent = data.fullName || '';
+    document.getElementById('dateEl').textContent = data.takenAt || '';
+
+    // Stats
+    document.getElementById('likesEl').textContent = formatNum(data.likeCount);
+    document.getElementById('commentsEl').textContent = formatNum(data.commentCount);
+    document.getElementById('typeEl').textContent =
+      data.isCarousel ? 'ألبوم 🗂' : data.isVideo ? 'فيديو 🎬' : 'صورة 🖼';
+
+    // Caption
+    const captionBox = document.getElementById('captionBox');
+    if (data.caption) {
+      captionBox.textContent = data.caption.substring(0, 300) + (data.caption.length > 300 ? '...' : '');
+      captionBox.classList.add('show');
+    }
+
+    // Fallback notice
+    if (isFallback) {
+      document.getElementById('fallbackNotice').classList.add('show');
+    }
+
+    // Media
+    const mediaItems = document.getElementById('mediaItems');
+    mediaItems.innerHTML = '';
+
+    if (data.mediaList && data.mediaList.length > 0) {
+      data.mediaList.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'media-item';
+
+        const isVideo = m.type === 'video';
+        const thumbSrc = m.thumb || m.url;
+
+        div.innerHTML = `
+          ${thumbSrc
+            ? `<img class="media-thumb" src="${thumbSrc}" alt="media ${m.index}" loading="lazy" onerror="this.style.display='none'" />`
+            : '<div class="media-thumb" style="display:flex;align-items:center;justify-content:center;color:#888;font-size:13px;">(لا توجد صورة)</div>'
+          }
+          <div class="media-badge">${isVideo ? '🎬 فيديو' : '🖼 صورة'} ${data.mediaList.length > 1 ? '#' + m.index : ''}</div>
+          <div class="media-item-actions">
+            <button class="btn-dl" onclick="downloadMedia('${m.url}', '${isVideo ? 'mp4' : 'jpg'}', ${m.index})">
+              ⬇ تحميل ${isVideo ? 'فيديو' : 'صورة'}
+            </button>
+          </div>
+        `;
+        mediaItems.appendChild(div);
+      });
+      document.getElementById('mediaGrid').style.display = 'block';
+    } else if (data.embedHtml) {
+      // Show embed if no direct media
+      document.getElementById('embedContent').innerHTML = data.embedHtml;
+      document.getElementById('embedSection').classList.add('show');
+      document.getElementById('mediaGrid').style.display = 'none';
+
+      // Load Instagram embed script
+      if (!window._igLoaded) {
+        const s = document.createElement('script');
+        s.src = 'https://www.instagram.com/embed.js';
+        s.async = true;
+        document.body.appendChild(s);
+        window._igLoaded = true;
+      }
+    } else {
+      mediaItems.innerHTML = '<p style="color:var(--muted);font-size:13px;">لم يُعثر على ملفات للتحميل في هذا البوست.</p>';
+    }
+
+    // Open link
+    document.getElementById('openIgBtn').href = data.postUrl;
+
+    // Show card
+    document.getElementById('resultCard').classList.add('show');
+  }
+
+  // ── Download via proxy ────────────────────────────────────────────────────
+  async function downloadMedia(url, ext, index) {
+    showToast('⏳ جاري التحميل...');
+    try {
+      const filename = `instagram_${Date.now()}_${index}.${ext}`;
+      const a = document.createElement('a');
+      a.href = `/api/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(filename)}`;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => showToast('✅ بدأ التحميل!'), 500);
+    } catch (e) {
+      showToast('❌ فشل التحميل');
+    }
+  }
+
+  function copyUrl() {
+    if (!currentPostUrl) return;
+    navigator.clipboard.writeText(currentPostUrl)
+      .then(() => showToast('✅ تم نسخ الرابط'))
+      .catch(() => showToast('❌ فشل النسخ'));
+  }
+
+  // ── UI helpers ────────────────────────────────────────────────────────────
+  function setLoading(on) {
+    document.getElementById('loadingBox').classList.toggle('show', on);
+    document.getElementById('fetchBtn').disabled = on;
+  }
+
+  function showError(msg) {
+    const b = document.getElementById('errorBox');
+    b.textContent = '❌ ' + msg;
+    b.classList.add('show');
+  }
+
+  function hideAll() {
+    document.getElementById('errorBox').classList.remove('show');
+    document.getElementById('resultCard').classList.remove('show');
+    document.getElementById('captionBox').classList.remove('show');
+    document.getElementById('embedSection').classList.remove('show');
+    document.getElementById('fallbackNotice').classList.remove('show');
+    document.getElementById('mediaGrid').style.display = '';
+  }
+
+  function formatNum(n) {
+    if (!n) return '—';
+    if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+    if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
+    return n.toString();
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // Enter key
+  document.getElementById('urlInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doFetch();
+  });
+</script>
+</body>
+</html>
